@@ -19,11 +19,16 @@ function App(){
 	const [username, setUsername] = useState("");
 	const [message, setMessage] = useState("");
 	const [chat, setChat] = useState([]);
-
+	const [users, setUsers] = useState([]);
+	const  [typingUser, setTypingUser] = useState("");
 	//join room
 	const joinRoom = () => {
 	 if(room !== "" && username !== ""){
-		socket.emit("join_room", room);
+		//socket.emit("join_room", room);
+		socket.emit("join_room", {
+		room,
+		username
+		});
 	 }
 	};
 
@@ -50,6 +55,45 @@ function App(){
 
 	};
 
+	const handleTyping = (e) => {
+	setMessage(e.target.value);
+
+	socket.emit("typing", {
+		room,
+		username
+	});
+	
+	// stop typing after delay
+	clearTimeout(window.typingTimeout);
+
+	window.typingTimeout = setTimeout(() => {
+		socket.emit("stop_typing", { room });
+	}, 1000);
+};
+
+	useEffect(() => {
+	socket.on("user_typing", (username) => {
+		setTypingUser(username);
+	});
+
+	socket.on("user_stop_typing", () => {
+		setTypingUser("");
+	});
+
+	return () => {
+		socket.off("user_typing");
+		socket.off("user_stop_typing");
+	};
+}, []);
+
+	useEffect(() => {
+	socket.on("room_users", (data) => {
+		setUsers(data);
+	});
+
+	return () => socket.off("room_users");
+}, []);
+
 	//recieve message
 	useEffect(() => {
 		socket.on("receive_message", (data) => {
@@ -60,10 +104,11 @@ function App(){
 	
 	//load chat history
 	useEffect(() => {
-		if(room){
+		  if (!room) return; // prevent empty calls
+		
 		axios.get('http://localhost:3001/messages/${room}')
-		.then(res => setChat(res.data));
-		}
+		.then((res) =>  { setChat(res.data) });
+		
 	}, [room]);
 
   useEffect(() => {
@@ -75,17 +120,31 @@ function App(){
 
 	return (
 	<>
+
+	<div className="w-1/4 bg-white border-r p-3">
+	<h3 className="font-bold mb-2">Online Users</h3>
+
+	{users.map((user, index) => (
+		<div key={index} className="p-2 border-b">
+			{user.username}
+		</div>
+	))}
+</div>
+
 	{!room ? (
+
 
   <div className="h-screen flex flex-col justify-center items-center gap-3">
     <input
       className="border p-2 rounded"
       placeholder="Username"
+	  value={username}
       onChange={(e) => setUsername(e.target.value)}
     />
     <input
       className="border p-2 rounded"
       placeholder="Room ID"
+	  value={room}
       onChange={(e) => setRoom(e.target.value)}
     />
     <button
@@ -135,12 +194,18 @@ function App(){
     ))}
   </div>
 
-  {/* INPUT AREA */}
+	{typingUser && (
+	<p className="text-sm text-gray-500 italic px-2">
+		{typingUser} is typing...
+	</p>
+	)}
+  	{/* INPUT AREA */}
   <div className="p-3 bg-white flex gap-2 border-t">
     <input
       className="flex-1 border rounded-full px-4 py-2 outline-none"
       value={message}
-      onChange={(e) => setMessage(e.target.value)}
+	  onChange={handleTyping}
+       //onChange={(e) => setMessage(e.target.value)} 
       placeholder="Type a message..."
     />
     <button
