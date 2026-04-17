@@ -139,13 +139,16 @@ function App(){
       className="border p-2 rounded"
       placeholder="Username"
 	  value={username}
-      onChange={(e) => setUsername(e.target.value)}
+      onChange={(e) => {
+		console.log("Typing username:", e.target.value); 
+		setUsername(e.target.value)}}
     />
     <input
       className="border p-2 rounded"
       placeholder="Room ID"
 	  value={room}
-      onChange={(e) => setRoom(e.target.value)}
+      onChange={(e) => {   console.log("Typing room:", e.target.value); 
+		setRoom(e.target.value);}}
     />
     <button
       className="bg-blue-500 text-white px-4 py-2 rounded"
